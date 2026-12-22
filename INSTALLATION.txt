@@ -1,0 +1,54 @@
+OMID AI v2 – iPhone PWA + Telegram notifier
+
+FILER
+- index.html: iPhone-appens gränssnitt och lokala WebLLM-modell
+- manifest.json, sw.js, icon.svg: PWA-filer
+- worker.js: Cloudflare Worker som skickar Telegram-meddelanden
+- INSTALLATION.txt: fullständig guide
+
+DEL A – PUBLICERA IPHONE-APPEN VIA GITHUB PAGES (bara iPhone)
+1. Packa upp ZIP-filen i appen Filer.
+2. Skapa/logga in på https://github.com i Safari.
+3. Skapa ett PUBLIC repository, exempelvis omid-ai.
+4. Add file > Upload files. Ladda upp index.html, manifest.json, sw.js och icon.svg i repots rot. Commit changes.
+5. Repository Settings > Pages > Deploy from a branch > main > /(root) > Save.
+6. Vänta tills GitHub Pages visar din https-adress. Öppna den i Safari.
+7. Dela > Lägg till på hemskärmen.
+8. Öppna Omid AI och tryck Ladda AI-modellen. WebGPU krävs; om iOS/Safari inte exponerar WebGPU kan lokal inferens inte köras på den här enheten/webbläsaren.
+
+DEL B – SKAPA TELEGRAM-BOT
+1. Öppna Telegram och sök efter @BotFather (kontrollera verifierad officiell bot).
+2. Skicka /newbot. Följ instruktionerna och välj namn + unikt användarnamn som slutar på bot.
+3. BotFather ger en BOT TOKEN. Behandla den som ett lösenord. Klistra aldrig in den i appen eller GitHub.
+4. Öppna din nya bot via länken BotFather ger och tryck Start eller skicka /start.
+
+DEL C – SKAPA GRATIS CLOUDFLARE WORKER
+1. Öppna https://dash.cloudflare.com i Safari och skapa gratis konto.
+2. Gå till Workers & Pages > Create > Create Worker. Döp den till omid-ai-notify.
+3. Öppna Edit code. Ersätt exempelkoden med innehållet i worker.js från ZIP-filen. Deploy.
+4. Gå till Worker Settings > Variables and Secrets (namnet kan variera).
+5. Lägg till tre secrets/variabler:
+   TELEGRAM_BOT_TOKEN = token från BotFather (Secret)
+   OMID_NOTIFY_KEY = skapa en egen lång slumpmässig nyckel (Secret)
+   TELEGRAM_CHAT_ID = lämna tills vidare; sätts i steg D.
+6. Deploy igen efter att secrets sparats. Kopiera Worker-adressen, exempelvis https://omid-ai-notify.<ditt-konto>.workers.dev
+
+DEL D – HÄMTA DITT CHAT-ID
+1. Kontrollera att du har tryckt Start och skickat /start till din bot.
+2. Öppna din Omid AI-app. Fyll i Worker-adress och OMID_NOTIFY_KEY och tryck Spara inställningar.
+3. Tryck på Hämta mitt Telegram-ID. Appen anropar den skyddade Worker-endpointen och visar chat-ID.
+4. Lägg till det visade värdet som TELEGRAM_CHAT_ID i Cloudflare Worker Secrets/Variables och Deploy igen.
+OBS: Worker-koden skyddar /telegram/updates med OMID_NOTIFY_KEY. Dela aldrig nyckeln.
+
+DEL E – KOPPLA APPEN
+1. Öppna Omid AI från hemskärmen.
+2. I Telegram-sektionen fyller du i Worker-adressen och OMID_NOTIFY_KEY.
+3. Tryck Spara inställningar och sedan Skicka testmeddelande.
+4. Kontrollera Telegram.
+
+VIKTIGA BEGRÄNSNINGAR
+- Detta är en notifieringskanal, inte en autonom agent. Appen skickar testnotis när du trycker på test. För riktiga projektklara/attention-notiser måste den tjänst som utför projektjobbet anropa POST https://DIN-WORKER/notify med header X-Omid-Key och JSON {"title":"Projekt färdigt","message":"..."}.
+- iPhone-webbappen kan inte fortsätta köra tunga AI-jobb i bakgrunden när Safari stängs eller iOS pausar den. En separat worker/backend eller dator/server som faktiskt utför jobbet krävs för pålitlig bakgrundsautomation.
+- Gratisnivåer har användnings- och driftgränser och kan ändras. Ingen tjänst kan garantera obegränsad gratis drift.
+- WebLLM använder extern JavaScript/CDN och hämtar modellfiler första gången; detta innebär internetanvändning. Chatt-historiken sparas i lokal webbläsarlagring.
+- Röstigenkänning kan vara begränsad i Safari iOS. Använd iPhone-tangentbordets diktering om mikrofonknappen inte fungerar.

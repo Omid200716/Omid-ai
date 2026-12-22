@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Omid AI">
+<link rel="manifest" href="./manifest.json"><title>Omid AI</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--line:#26344d;--text:#f4f7ff;--muted:#9eabc2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b3760 0,transparent 55%),var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:calc(env(safe-area-inset-top) + 14px) 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}
+.brand{display:flex;gap:11px;align-items:center}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#367cf6,#9b72ff);display:grid;place-items:center;font-size:22px;font-weight:800}
+h1{font-size:18px;margin:0}.sub{font-size:12px;color:var(--muted);margin-top:3px}.status{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:7px 9px}
+main{max-width:760px;margin:auto;padding:16px 14px 170px}.notice{background:#12223a;border:1px solid #29466d;padding:12px 13px;border-radius:15px;color:#c9dcff;font-size:13px;line-height:1.45;margin-bottom:15px}
+#messages{display:flex;flex-direction:column;gap:12px}.msg{max-width:90%;padding:12px 14px;border-radius:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#2859a0;border-bottom-right-radius:5px}.assistant{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px}
+.card{background:linear-gradient(145deg,#172b49,#111a2b);border:1px solid #2d4568;border-radius:20px;padding:16px;margin:12px 0}
+.card h2{margin:0 0 7px;font-size:19px}.muted{color:#bdc9dc;font-size:13px;line-height:1.5}
+.actions,.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{border:0;border-radius:13px;padding:11px 14px;background:#233552;color:var(--text);font-weight:600;font-size:13px}
+button.primary{background:linear-gradient(135deg,#347bf4,#6a6af3)}button:disabled{opacity:.5}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);padding:12px;font:15px -apple-system,sans-serif;outline:none}
+label{display:block;color:#bdc9dc;font-size:12px;margin:10px 0 5px}
+#progress{height:5px;background:#1b2940;border-radius:10px;overflow:hidden;margin-top:8px;display:none}#bar{height:100%;width:0;background:linear-gradient(90deg,#4c8cff,#62d6a5)}
+.composer{position:fixed;bottom:0;left:0;right:0;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);background:#090d18ee;backdrop-filter:blur(18px);border-top:1px solid #ffffff16}
+.compose-inner{max-width:760px;margin:auto;display:flex;gap:8px;align-items:flex-end}
+textarea#prompt{flex:1;resize:none;max-height:130px;min-height:48px;border-radius:16px;padding:13px;font-size:16px}
+.round{width:48px;height:48px;border-radius:16px;padding:0;font-size:19px;flex-shrink:0}.small{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+a{color:#9bc3ff}.section{margin-top:16px}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">O</div><div><h1>Omid AI</h1><div class="sub">Din privata AI-assistent · v2</div></div></div><div class="status" id="status">Inte startad</div></header>
+<main>
+<div class="notice"><b>Hybridläge:</b> Den lokala språkmodellen körs på enheten när den laddats ned. Internet behövs för första modellhämtningen och Telegram-aviseringar. Telegram-token lagras endast på servern, inte i denna app.</div>
+<section class="card">
+<h2>🧠 Lokal AI</h2><div class="muted">Liten startmodell för lokal chatt. Första nedladdningen kan vara stor och kräver Safari med WebGPU-stöd.</div>
+<div class="actions"><button class="primary" id="loadBtn">Ladda AI-modellen</button><button id="clearBtn">Rensa chatten</button></div><div id="progress"><div id="bar"></div></div><div id="loadInfo" class="small"></div>
+</section>
+<section class="card">
+<h2>✈️ Telegram-aviseringar</h2><div class="muted">Ange din privata Cloudflare Worker-adress och din egen åtkomstnyckel. Bot-token ska aldrig klistras in här.</div>
+<label for="workerUrl">Worker-adress (https://…workers.dev)</label><input id="workerUrl" placeholder="https://omid-ai-notify.dittnamn.workers.dev" autocomplete="url">
+<label for="notifyKey">Din avisering-nyckel</label><input id="notifyKey" type="password" placeholder="Nyckeln du själv skapade i Cloudflare">
+<div class="actions"><button class="primary" id="saveNotify">Spara inställningar</button><button id="getChatId">Hämta mitt Telegram-ID</button><button id="testNotify">Skicka testmeddelande</button></div><div id="notifyInfo" class="small">Aviseringar aktiveras när Telegram-boten och servern är konfigurerade.</div>
+</section>
+<div class="toolbar"><button id="voiceBtn">🎙️ Prata</button><button id="speakBtn">🔊 Läs senaste svaret</button><button id="stopBtn">■ Stoppa röst</button><button id="newBtn">＋ Ny chatt</button></div>
+<div id="messages" aria-live="polite"></div>
+</main>
+<div class="composer"><div class="compose-inner"><textarea id="prompt" rows="1" placeholder="Skriv till Omid AI…"></textarea><button class="round" id="sendBtn" aria-label="Skicka">➤</button></div><div class="small">Använd även mikrofonen på iPhone-tangentbordet för diktering.</div></div>
+<script type="module">
+import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
+const MODEL="Qwen2.5-0.5B-Instruct-q4f16_1-MLC", $=id=>document.getElementById(id);
+let engine=null,busy=false,lastAnswer="",history=[];
+try{history=JSON.parse(localStorage.getItem("omid-ai-history")||"[]")}catch{}
+$("workerUrl").value=localStorage.getItem("omid-worker-url")||"";
+$("notifyKey").value=localStorage.getItem("omid-notify-key")||"";
+function status(s){$("status").textContent=s}
+function save(){try{localStorage.setItem("omid-ai-history",JSON.stringify(history.slice(-60)))}catch{}}
+function add(role,content,store=true){let el=document.createElement("div");el.className="msg "+(role==="user"?"user":"assistant");el.textContent=content;$("messages").appendChild(el);window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});if(store){history.push({role,content});save()}}
+function render(){for(const m of history){let el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;$("messages").appendChild(el)}}render();
+$("loadBtn").onclick=async()=>{if(engine)return;if(!navigator.gpu){$("loadInfo").textContent="WebGPU saknas. Prova senaste iOS och Safari.";return}
+$("loadBtn").disabled=true;$("progress").style.display="block";status("Laddar modell…");$("loadInfo").textContent="Första starten kan ta flera minuter.";
+try{engine=await CreateMLCEngine(MODEL,{initProgressCallback:p=>{$("bar").style.width=Math.round((p.progress||0)*100)+"%";$("loadInfo").textContent=p.text||"Laddar…"}});status("AI redo");$("loadInfo").textContent="Modellen är laddad. Lokal chatt kan nu fungera offline.";$("loadBtn").textContent="AI är redo"}
+catch(e){status("Kunde inte ladda");$("loadInfo").textContent="Fel: "+(e?.message||e);$("loadBtn").disabled=false}};
+async function notify(title,message){const url=$("workerUrl").value.trim().replace(/\/+$/,""),key=$("notifyKey").value.trim();if(!url||!key)throw Error("Fyll i Worker-adress och avisering-nyckel först.");
+const r=await fetch(url+"/notify",{method:"POST",headers:{"Content-Type":"application/json","X-Omid-Key":key},body:JSON.stringify({title,message})});
+const data=await r.json().catch(()=>({}));if(!r.ok||!data.ok)throw Error(data.error||"Aviseringen kunde inte skickas.");return data}
+$("saveNotify").onclick=()=>{localStorage.setItem("omid-worker-url",$("workerUrl").value.trim());localStorage.setItem("omid-notify-key",$("notifyKey").value.trim());$("notifyInfo").textContent="Inställningarna är sparade på denna enhet."};
+$("getChatId").onclick=async()=>{ $("notifyInfo").textContent="Hämtar chat-ID…";try{const url=$("workerUrl").value.trim().replace(/\\/+$/,""),key=$("notifyKey").value.trim();if(!url||!key)throw Error("Fyll i Worker-adress och avisering-nyckel först.");const r=await fetch(url+"/telegram/updates",{headers:{"X-Omid-Key":key}});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"Kunde inte hämta ID.");if(!d.chats?.length)throw Error("Inget meddelande hittades. Öppna boten i Telegram, tryck Start och skicka /start. Försök sedan igen.");$("notifyInfo").textContent="Ditt chat-ID: "+d.chats[0].id+" — lägg in detta som TELEGRAM_CHAT_ID i Cloudflare Worker Secrets."; }catch(e){$("notifyInfo").textContent="Fel: "+e.message}};
+$("testNotify").onclick=async()=>{ $("notifyInfo").textContent="Skickar test…";try{await notify("Omid AI – test","Telegram-kopplingen fungerar! Du kommer att få aviseringar när anslutna uppgifter blir klara eller behöver din uppmärksamhet.");$("notifyInfo").textContent="Testmeddelandet skickades. Kontrollera Telegram."}catch(e){$("notifyInfo").textContent="Fel: "+e.message}};
+async function send(){let q=$("prompt").value.trim();if(!q||busy)return;if(!engine){add("assistant","Ladda AI-modellen först.");return}
+$("prompt").value="";$("prompt").style.height="48px";add("user",q);busy=true;$("sendBtn").disabled=true;status("Tänker…");let t=document.createElement("div");t.className="small";t.textContent="Omid AI tänker…";$("messages").appendChild(t);
+try{let messages=[{role:"system",content:"Du är Omid AI, en hjälpsam och noggrann personlig assistent. Svara på svenska om inget annat önskas. Var tydlig med osäkerhet. Du kan inte själv söka på internet, styra appar eller utföra bakgrundsjobb."},...history.slice(-16).map(m=>({role:m.role,content:m.content}))];
+let out=await engine.chat.completions.create({messages,temperature:.7,max_tokens:700});lastAnswer=out.choices?.[0]?.message?.content||"Inget svar.";t.remove();add("assistant",lastAnswer);status("AI redo")}
+catch(e){t.remove();add("assistant","Fel: "+(e?.message||e));status("Fel")}finally{busy=false;$("sendBtn").disabled=false}}
+$("sendBtn").onclick=send;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}};$("prompt").oninput=()=>{$("prompt").style.height="48px";$("prompt").style.height=Math.min($("prompt").scrollHeight,130)+"px"};
+$("clearBtn").onclick=()=>{if(confirm("Rensa sparade meddelanden?")){history=[];save();$("messages").innerHTML=""}};$("newBtn").onclick=()=>{history=[];save();$("messages").innerHTML="";lastAnswer=""};
+$("speakBtn").onclick=()=>{if(lastAnswer&&"speechSynthesis"in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(lastAnswer);u.lang="sv-SE";speechSynthesis.speak(u)}};
+$("stopBtn").onclick=()=>{if("speechSynthesis"in window)speechSynthesis.cancel()};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;if(SR){rec=new SR();rec.lang="sv-SE";rec.onresult=e=>{$("prompt").value=e.results[0][0].transcript};rec.onerror=e=>status("Mikrofon: "+e.error);rec.onend=()=>{$("voiceBtn").textContent="🎙️ Prata"}}
+$("voiceBtn").onclick=()=>{if(!rec){alert("Använd iPhone-tangentbordets diktering om röstigenkänning saknas.");return}try{rec.start();$("voiceBtn").textContent="Lyssnar…"}catch{}};
+if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script></body></html>
